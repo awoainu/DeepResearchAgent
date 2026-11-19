@@ -1,0 +1,29 @@
+
+from app.graph.workflow import research_graph
+
+
+def main():
+    # 初始化研究任务
+    initial_state = {
+        "research_topic": "人工智能在自动驾驶领域的应用及未来发展趋势"
+    }
+
+    # 调用 LangGraph 工作流
+    result = research_graph.invoke(initial_state)
+
+    # 输出最终 State
+    print("\n========== 最终研究状态 ==========")
+
+    print("\n研究主题：")
+    print(result["research_topic"])
+
+    print("\n研究子问题：")
+    for index, question in enumerate(result["sub_questions"], start=1):
+        print(f"{index}. {question}")
+
+    print("\n研究计划：")
+    print(result["research_plan"])
+
+
+if __name__ == "__main__":
+    main()
