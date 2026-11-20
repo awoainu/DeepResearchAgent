@@ -17,3 +17,6 @@ class ResearchState(TypedDict):
 
     # AI 整理后的研究资料
     research_notes: list[dict]
+    
+    # AI 生成的最终研究报告
+    final_report: str

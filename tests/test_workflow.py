@@ -1,4 +1,4 @@
-
+from pathlib import Path
 from app.graph.workflow import research_graph
 
 
@@ -10,6 +10,18 @@ def main():
 
     # 调用 LangGraph 工作流
     result = research_graph.invoke(initial_state)
+    # 获取最终研究报告
+    final_report = result["final_report"]
+    
+    # 创建 reports 目录
+    report_dir = Path("reports")
+    report_dir.mkdir(exist_ok=True)
+    
+    # 保存 Markdown 报告
+    report_path = report_dir / "research_report.md"
+    report_path.write_text(final_report, encoding="utf-8")
+    
+    print(f"\n研究报告已保存至：{report_path.resolve()}")
 
     # 输出最终 State
     print("\n========== 最终研究状态 ==========")
@@ -45,7 +57,8 @@ def main():
         for source in note["sources"]:
             print(source["source_id"], source["title"])
             print(source["url"])
-
+    print("\n========== 最终研究报告 ==========")
+    print(result["final_report"])
 
 if __name__ == "__main__":
     main()
