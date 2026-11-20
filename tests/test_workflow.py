@@ -24,6 +24,28 @@ def main():
     print("\n研究计划：")
     print(result["research_plan"])
 
+    print("\n========== 整理后的研究资料 ==========")
+
+    for note in result["research_notes"]:
+        print("\n研究问题：", note["query"])
+
+        print("\n整体总结：")
+        print(note["summary"])
+
+        print("\n重要发现：")
+        for point in note["key_points"]:
+            print("-", point["point"])
+            print("  来源编号：", point["source_ids"])
+
+        print("\n资料不足：")
+        for gap in note["gaps"]:
+            print("-", gap)
+
+        print("\n参考来源：")
+        for source in note["sources"]:
+            print(source["source_id"], source["title"])
+            print(source["url"])
+
 
 if __name__ == "__main__":
     main()

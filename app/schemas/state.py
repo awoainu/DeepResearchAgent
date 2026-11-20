@@ -11,3 +11,9 @@ class ResearchState(TypedDict):
 
     # AI 制定的研究计划
     research_plan: str
+
+    # 每个子问题对应的网页搜索结果
+    search_results: list[dict]
+
+    # AI 整理后的研究资料
+    research_notes: list[dict]

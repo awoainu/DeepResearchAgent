@@ -1,0 +1,32 @@
+
+from app.schemas.state import ResearchState
+from app.tools.search import search_web
+
+
+def searcher_node(state: ResearchState) -> dict:
+    """
+    根据 Planner 生成的子问题逐个搜索网页。
+    """
+
+    search_results = []
+
+    # 遍历所有子研究问题
+    for question in state["sub_questions"]:
+
+        print(f"\n正在搜索：{question}")
+
+        # 调用 Tavily 搜索工具
+        results = search_web(question)
+
+        # 保存当前问题及其搜索结果
+        search_results.append({
+            "query": question,
+            "results": results
+        })
+
+        print(f"找到 {len(results)} 条结果")
+
+    # 返回需要更新的 State 字段
+    return {
+        "search_results": search_results
+    }
