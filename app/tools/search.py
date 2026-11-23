@@ -18,27 +18,20 @@ if not api_key:
 tavily = TavilyClient(api_key=api_key)
 
 
-def search_web(query: str) -> list[dict]:
-    """
-    使用 Tavily 搜索网页。
-
-    Args:
-        query: 搜索关键词或问题
-
-    Returns:
-        搜索结果列表
-    """
+def search_web(query: str, max_results: int = 5) -> list[dict]:
     response = tavily.search(
         query=query,
         search_depth="basic",
-        max_results=5
+        max_results=max_results
     )
-
     return response.get("results", [])
 
 
 if __name__ == "__main__":
-    results = search_web("人工智能在自动驾驶领域的最新应用")
+    results = search_web(
+    "人工智能在自动驾驶领域的最新应用",
+    max_results=2
+)
 
     for index, item in enumerate(results, start=1):
         print(f"\n========== 搜索结果 {index} ==========")

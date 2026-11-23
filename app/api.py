@@ -1,0 +1,118 @@
+from fastapi import BackgroundTasks, HTTPException
+
+from app.services.task_manager import (
+    create_task,
+    run_research_task,
+    get_task
+)
+
+from fastapi import FastAPI
+from pydantic import BaseModel
+from app.graph.workflow import research_graph
+
+# 创建 FastAPI 应用
+app = FastAPI(
+    title="DeepResearchAgent API",
+    description="基于 LangGraph 的深度研究智能体",
+    version="1.0.0"
+)
+
+# 定义用户输入的数据格式
+class ResearchRequest(BaseModel):
+    research_topic: str
+
+
+# 定义研究接口
+@app.post("/research")
+def research(request: ResearchRequest):
+
+    # 初始化 Agent 状态
+    initial_state = {
+        "research_topic": request.research_topic,
+        "sub_questions": [],
+        "research_plan": "",
+        "search_results": [],
+        "research_notes": [],
+        "final_report": ""
+    }
+
+    # 执行研究工作流
+    result = research_graph.invoke(initial_state)
+
+    # 返回最终报告
+    return {
+        "research_topic": request.research_topic,
+        "final_report": result["final_report"]
+    }
+
+
+
+from app.tools.search import search_web
+from app.agents.summarizer import summarizer_node
+
+
+@app.post("/research/quick")
+def quick_research(request: ResearchRequest):
+
+    # 只搜索两条网页
+    results = search_web(
+        request.research_topic,
+        max_results=2
+    )
+
+    # 初始化轻量研究状态
+    state = {
+        "research_topic": request.research_topic,
+        "sub_questions": [request.research_topic],
+        "research_plan": "对用户提出的问题进行快速检索和总结。",
+        "search_results": [
+            {
+                "query": request.research_topic,
+                "results": results
+            }
+        ],
+        "research_notes": [],
+        "final_report": ""
+    }
+
+    # 调用总结节点
+    summary_result = summarizer_node(state)
+
+    return {
+        "research_topic": request.research_topic,
+        "search_results": results,
+        "research_notes": summary_result["research_notes"]
+    }
+
+@app.post("/research/tasks")
+def submit_research_task(
+    request: ResearchRequest,
+    background_tasks: BackgroundTasks
+):
+    # 创建任务
+    task_id = create_task(request.research_topic)
+
+    # 添加后台执行任务
+    background_tasks.add_task(
+        run_research_task,
+        task_id
+    )
+
+    # 立即返回任务编号
+    return {
+        "task_id": task_id,
+        "status": "pending",
+        "message": "研究任务已提交"
+    }
+    
+@app.get("/research/tasks/{task_id}")
+def get_research_task(task_id: str):
+    task = get_task(task_id)
+
+    if task is None:
+        raise HTTPException(
+            status_code=404,
+            detail="研究任务不存在"
+        )
+
+    return task
