@@ -1,4 +1,7 @@
 from fastapi import BackgroundTasks, HTTPException
+from sqlalchemy.orm import Session
+from fastapi import Depends
+from app.database import get_db
 
 from app.services.task_manager import (
     create_task,
@@ -84,30 +87,30 @@ def quick_research(request: ResearchRequest):
         "research_notes": summary_result["research_notes"]
     }
 
+
 @app.post("/research/tasks")
 def submit_research_task(
     request: ResearchRequest,
-    background_tasks: BackgroundTasks
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db)
 ):
-    # 创建任务
-    task_id = create_task(request.research_topic)
+    task_id = create_task(db, request.research_topic)
 
-    # 添加后台执行任务
-    background_tasks.add_task(
-        run_research_task,
-        task_id
-    )
+    background_tasks.add_task(run_research_task, task_id)
 
-    # 立即返回任务编号
     return {
         "task_id": task_id,
         "status": "pending",
         "message": "研究任务已提交"
     }
-    
+   
+   
 @app.get("/research/tasks/{task_id}")
-def get_research_task(task_id: str):
-    task = get_task(task_id)
+def get_research_task(
+    task_id: str,
+    db: Session = Depends(get_db)
+):
+    task = get_task(db, task_id)
 
     if task is None:
         raise HTTPException(

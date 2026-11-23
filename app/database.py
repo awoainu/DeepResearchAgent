@@ -24,3 +24,11 @@ SessionLocal = sessionmaker(
 
 # 创建 ORM 模型基类
 Base = declarative_base()
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()

@@ -6,36 +6,30 @@ from app.models.task import ResearchTask
 from app.graph.workflow import research_graph
 
 
-def create_task(research_topic: str) -> str:
+def create_task(db, research_topic: str) -> str:
     """创建研究任务并保存到数据库"""
 
     task_id = str(uuid.uuid4())
 
-    db = SessionLocal()
+    task = ResearchTask(
+        task_id=task_id,
+        research_topic=research_topic,
+        status="pending",
+        created_at=datetime.now(timezone.utc),
+        sub_questions=[],
+        research_plan="",
+        final_report=None,
+        error=None
+    )
 
     try:
-        task = ResearchTask(
-            task_id=task_id,
-            research_topic=research_topic,
-            status="pending",
-            created_at=datetime.now(timezone.utc),
-            sub_questions=[],
-            research_plan="",
-            final_report=None,
-            error=None
-        )
-
         db.add(task)
         db.commit()
-
         return task_id
 
     except Exception:
         db.rollback()
         raise
-
-    finally:
-        db.close()
 
 
 def run_research_task(task_id: str):
@@ -84,27 +78,21 @@ def run_research_task(task_id: str):
         db.close()
 
 
-def get_task(task_id: str):
+def get_task(db, task_id: str):
     """根据任务 ID 查询数据库中的任务"""
 
-    db = SessionLocal()
+    task = db.get(ResearchTask, task_id)
 
-    try:
-        task = db.get(ResearchTask, task_id)
+    if task is None:
+        return None
 
-        if task is None:
-            return None
-
-        return {
-            "task_id": task.task_id,
-            "research_topic": task.research_topic,
-            "status": task.status,
-            "created_at": task.created_at.isoformat() if task.created_at else None,
-            "sub_questions": task.sub_questions,
-            "research_plan": task.research_plan,
-            "final_report": task.final_report,
-            "error": task.error
-        }
-
-    finally:
-        db.close()
+    return {
+        "task_id": task.task_id,
+        "research_topic": task.research_topic,
+        "status": task.status,
+        "created_at": task.created_at.isoformat() if task.created_at else None,
+        "sub_questions": task.sub_questions,
+        "research_plan": task.research_plan,
+        "final_report": task.final_report,
+        "error": task.error
+    }
