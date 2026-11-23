@@ -43,10 +43,15 @@ def run_research_task(task_id: str):
         if task is None:
             return
 
+        if task.status != "pending":
+            return
+
         task.status = "running"
+        task.updated_at = datetime.now(timezone.utc)
         db.commit()
 
         initial_state = {
+            "task_id": task_id,
             "research_topic": task.research_topic,
             "sub_questions": [],
             "research_plan": "",
@@ -57,22 +62,35 @@ def run_research_task(task_id: str):
 
         result = research_graph.invoke(initial_state)
 
-        task.sub_questions = result["sub_questions"]
-        task.research_plan = result["research_plan"]
-        task.final_report = result["final_report"]
-        task.status = "completed"
-
+        db.refresh(task)
+        
+        if task.status == "cancelling":
+            task.status = "cancelled"
+        else:
+            task.sub_questions = result["sub_questions"]
+            task.research_plan = result["research_plan"]
+            task.final_report = result["final_report"]
+            task.status = "completed"
+            task.error = None
+        
+        task.updated_at = datetime.now(timezone.utc)
         db.commit()
 
     except Exception as e:
         db.rollback()
 
-        task = db.get(ResearchTask, task_id)
+        try:
+            task = db.get(ResearchTask, task_id)
 
-        if task is not None:
-            task.status = "failed"
-            task.error = str(e)
-            db.commit()
+            if task is not None:
+                task.status = "failed"
+                task.error = str(e)
+                task.updated_at = datetime.now(timezone.utc)
+                db.commit()
+
+        except Exception:
+            db.rollback()
+            raise
 
     finally:
         db.close()
@@ -91,8 +109,33 @@ def get_task(db, task_id: str):
         "research_topic": task.research_topic,
         "status": task.status,
         "created_at": task.created_at.isoformat() if task.created_at else None,
+        "updated_at": task.updated_at.isoformat() if task.updated_at else None,
         "sub_questions": task.sub_questions,
         "research_plan": task.research_plan,
         "final_report": task.final_report,
         "error": task.error
     }
+    
+
+def cancel_task(db, task_id: str):
+    """取消研究任务"""
+
+    task = db.get(ResearchTask, task_id)
+
+    if task is None:
+        return None
+
+    if task.status == "pending":
+        task.status = "cancelled"
+
+    elif task.status == "running":
+        task.status = "cancelling"
+
+    else:
+        return False
+
+    task.updated_at = datetime.now(timezone.utc)
+
+    db.commit()
+
+    return True

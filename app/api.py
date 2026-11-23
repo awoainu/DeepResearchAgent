@@ -2,11 +2,13 @@ from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
 from fastapi import Depends
 from app.database import get_db
+from app.models.task import ResearchTask
 
 from app.services.task_manager import (
     create_task,
     run_research_task,
-    get_task
+    get_task,
+    cancel_task
 )
 
 from fastapi import FastAPI
@@ -119,3 +121,31 @@ def get_research_task(
         )
 
     return task
+    
+    
+@app.post("/research/tasks/{task_id}/cancel")
+def cancel_research_task(
+    task_id: str,
+    db: Session = Depends(get_db)
+):
+    result = cancel_task(db, task_id)
+
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail="研究任务不存在"
+        )
+
+    if result is False:
+        raise HTTPException(
+            status_code=409,
+            detail="当前任务状态不允许取消"
+        )
+
+    task = db.get(ResearchTask, task_id)
+
+    return {
+        "task_id": task_id,
+        "status": task.status,
+        "message": "取消请求已提交"
+    }

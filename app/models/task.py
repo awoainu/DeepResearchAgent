@@ -33,6 +33,11 @@ class ResearchTask(Base):
         default=datetime.now
     )
 
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=datetime.now,
+        onupdate=datetime.now
+    )
     # Planner 生成的子问题
     sub_questions: Mapped[list] = mapped_column(
         JSON,

@@ -3,6 +3,8 @@ from typing import TypedDict
 
 
 class ResearchState(TypedDict):
+    task_id: str
+    
     # 用户输入的研究主题
     research_topic: str
 
@@ -20,3 +22,5 @@ class ResearchState(TypedDict):
     
     # AI 生成的最终研究报告
     final_report: str
+    
+    
