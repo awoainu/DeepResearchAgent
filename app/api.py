@@ -8,7 +8,8 @@ from app.services.task_manager import (
     create_task,
     run_research_task,
     get_task,
-    cancel_task
+    cancel_task,
+    get_task_list
 )
 
 from fastapi import FastAPI
@@ -149,3 +150,33 @@ def cancel_research_task(
         "status": task.status,
         "message": "取消请求已提交"
     }
+    
+    
+@app.get("/research/tasks")
+def get_research_task_list(
+    limit: int = 20,
+    status: str | None = None,
+    db: Session = Depends(get_db)
+):
+    if limit < 1 or limit > 100:
+        raise HTTPException(
+            status_code=400,
+            detail="limit 必须在 1 到 100 之间"
+        )
+
+    allowed_statuses = [
+        "pending",
+        "running",
+        "cancelling",
+        "completed",
+        "failed",
+        "cancelled"
+    ]
+
+    if status is not None and status not in allowed_statuses:
+        raise HTTPException(
+            status_code=400,
+            detail="不支持的任务状态"
+        )
+
+    return get_task_list(db, limit, status)

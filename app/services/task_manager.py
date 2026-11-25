@@ -139,3 +139,36 @@ def cancel_task(db, task_id: str):
     db.commit()
 
     return True
+    
+    
+    
+def get_task_list(
+    db,
+    limit: int = 20,
+    status: str | None = None
+):
+    """查询研究任务列表"""
+
+    tasks = db.query(ResearchTask)
+    if status:
+        tasks = tasks.filter(ResearchTask.status == status)
+    tasks = (
+        tasks
+        .order_by(ResearchTask.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+    
+
+    return [
+        {
+            "task_id": task.task_id,
+            "research_topic": task.research_topic,
+            "status": task.status,
+            "created_at": task.created_at.isoformat()
+            if task.created_at else None,
+            "updated_at": task.updated_at.isoformat()
+            if task.updated_at else None
+        }
+        for task in tasks
+    ]
