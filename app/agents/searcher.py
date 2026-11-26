@@ -1,6 +1,7 @@
 
 from app.schemas.state import ResearchState
 from app.tools.search import search_web
+from app.agents.relevance_filter import filter_relevant_results
 
 
 def searcher_node(state: ResearchState) -> dict:
@@ -17,6 +18,12 @@ def searcher_node(state: ResearchState) -> dict:
 
         # 调用 Tavily 搜索工具
         results = search_web(question)
+        
+        results = filter_relevant_results(
+            query=question,
+            results=results,
+            max_keep=5
+        )
 
         # 保存当前问题及其搜索结果
         search_results.append({

@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from tavily import TavilyClient
 
 
+
 # 加载项目根目录下的 .env 文件
 load_dotenv()
 
@@ -18,13 +19,34 @@ if not api_key:
 tavily = TavilyClient(api_key=api_key)
 
 
-def search_web(query: str, max_results: int = 5) -> list[dict]:
+def search_web(query: str, max_results: int = 8) -> list[dict]:
     response = tavily.search(
         query=query,
-        search_depth="basic",
-        max_results=max_results
+        search_depth="advanced",
+        max_results=max_results,
+        include_answer=False
     )
-    return response.get("results", [])
+
+    results = response.get("results", [])
+
+    filtered_results = []
+    
+    for item in results:
+        title = item.get("title", "").strip()
+        url = item.get("url", "").strip()
+        content = item.get("content", "").strip()
+    
+        # 过滤标题、网址或正文为空的结果
+        if not title or not url or not content:
+            continue
+    
+        # 过滤标题直接等于网址的结果
+        if title == url:
+            continue
+    
+        filtered_results.append(item)
+    
+    return filtered_results
 
 
 if __name__ == "__main__":

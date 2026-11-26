@@ -35,13 +35,14 @@ def summarizer_node(state: ResearchState) -> dict:
 
         # 为每条来源分配编号
         sources = []
-
         for index, result in enumerate(results, start=1):
             sources.append({
                 "source_id": f"S{index}",
                 "title": result.get("title", ""),
                 "url": result.get("url", ""),
-                "content": result.get("content", "")
+                "content": result.get("content", ""),
+                "relevance_score": result.get("relevance_score"),
+                "relevance_reason": result.get("relevance_reason", "")
             })
 
         if not sources:

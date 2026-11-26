@@ -18,9 +18,14 @@ def check_task_status(state: ResearchState):
 
     db = SessionLocal()
 
+
+    
+        
 def check_task_status(state: ResearchState):
     """检查研究任务是否收到取消请求"""
-
+    if not state.get("task_id"):
+        return "continue"
+        
     db = SessionLocal()
 
     try:

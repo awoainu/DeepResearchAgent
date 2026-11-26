@@ -24,6 +24,16 @@ def report_generator_node(state: ResearchState) -> dict:
     """
 
     research_notes = state.get("research_notes", [])
+    print("\n========== 检查研究笔记来源 ==========")
+    for note in research_notes:
+        print("研究问题：", note.get("query"))
+        print("来源数量：", len(note.get("sources", [])))
+        for source in note.get("sources", []):
+            print(
+                source.get("source_id"),
+                source.get("title"),
+                source.get("url")
+            )
 
     if not research_notes:
         raise ValueError("没有找到研究笔记，无法生成报告")

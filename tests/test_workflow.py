@@ -57,6 +57,8 @@ def main():
         for source in note["sources"]:
             print(source["source_id"], source["title"])
             print(source["url"])
+            print("相关性评分：", source.get("relevance_score"))
+            print("筛选理由：", source.get("relevance_reason"))
     print("\n========== 最终研究报告 ==========")
     print(result["final_report"])
 

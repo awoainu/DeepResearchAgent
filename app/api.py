@@ -13,6 +13,7 @@ from app.services.task_manager import (
 )
 
 from fastapi import FastAPI
+from fastapi.responses import Response
 from pydantic import BaseModel
 from app.graph.workflow import research_graph
 
@@ -180,3 +181,33 @@ def get_research_task_list(
         )
 
     return get_task_list(db, limit, status)
+    
+    
+    
+@app.get("/research/tasks/{task_id}/report")
+def download_research_report(
+    task_id: str,
+    db: Session = Depends(get_db)
+):
+    task = db.get(ResearchTask, task_id)
+
+    if task is None:
+        raise HTTPException(
+            status_code=404,
+            detail="研究任务不存在"
+        )
+
+    if task.status != "completed" or not task.final_report:
+        raise HTTPException(
+            status_code=409,
+            detail="研究报告尚未生成"
+        )
+
+    return Response(
+        content=task.final_report,
+        media_type="text/markdown",
+        headers={
+            "Content-Disposition":
+                f'attachment; filename="research_report_{task_id}.md"'
+        }
+    )
