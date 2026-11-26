@@ -83,8 +83,13 @@ def run_research_task(task_id: str):
             task = db.get(ResearchTask, task_id)
 
             if task is not None:
-                task.status = "failed"
-                task.error = str(e)
+                if task.status == "cancelling":
+                    task.status = "cancelled"
+                    task.error = None
+                else:
+                    task.status = "failed"
+                    task.error = str(e)
+                
                 task.updated_at = datetime.now(timezone.utc)
                 db.commit()
 
@@ -136,7 +141,11 @@ def cancel_task(db, task_id: str):
 
     task.updated_at = datetime.now(timezone.utc)
 
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
     return True
     

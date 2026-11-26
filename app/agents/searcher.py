@@ -10,6 +10,7 @@ def searcher_node(state: ResearchState) -> dict:
     """
 
     search_results = []
+    seen_urls = set()
 
     # 遍历所有子研究问题
     for question in state["sub_questions"]:
@@ -18,6 +19,17 @@ def searcher_node(state: ResearchState) -> dict:
 
         # 调用 Tavily 搜索工具
         results = search_web(question)
+        # 去除不同研究问题之间重复的网页
+        unique_results = []
+        
+        for item in results:
+            url = item.get("url", "").strip().rstrip("/")
+        
+            if url and url not in seen_urls:
+                seen_urls.add(url)
+                unique_results.append(item)
+        
+        results = unique_results
         
         results = filter_relevant_results(
             query=question,

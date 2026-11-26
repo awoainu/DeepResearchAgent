@@ -1,6 +1,11 @@
-from fastapi import BackgroundTasks, HTTPException
+from fastapi import (
+    FastAPI,
+    BackgroundTasks,
+    HTTPException,
+    Depends
+)
 from sqlalchemy.orm import Session
-from fastapi import Depends
+from pydantic import BaseModel, Field
 from app.database import get_db
 from app.models.task import ResearchTask
 
@@ -12,7 +17,7 @@ from app.services.task_manager import (
     get_task_list
 )
 
-from fastapi import FastAPI
+
 from fastapi.responses import Response
 from pydantic import BaseModel
 from app.graph.workflow import research_graph
@@ -25,8 +30,13 @@ app = FastAPI(
 )
 
 # 定义用户输入的数据格式
+
+
 class ResearchRequest(BaseModel):
-    research_topic: str
+    research_topic: str = Field(
+        min_length=1,
+        max_length=500
+    )
 
 
 # 定义研究接口

@@ -3,7 +3,7 @@ import os
 import json
 
 from dotenv import load_dotenv
-from openai import OpenAI
+from openai import OpenAI, APIError
 
 
 load_dotenv()
@@ -36,12 +36,13 @@ def filter_relevant_results(
             "content": item.get("content", "")
         })
 
-    response = client.chat.completions.create(
-        model="deepseek-flash",
-        messages=[
-            {
-                "role": "system",
-                "content": """
+    try:
+        response = client.chat.completions.create(
+            model="deepseek-flash",
+            messages=[
+                {
+                    "role": "system",
+                    "content": """
 你是一名严谨的科研文献筛选助手。
 
 请根据研究问题，判断每条网页资料是否具有实质相关性。
@@ -63,12 +64,6 @@ def filter_relevant_results(
             "score": 95,
             "reason": "直接讨论研究问题涉及的物理机制",
             "selected": true
-        },
-        {
-            "index": 1,
-            "score": 20,
-            "reason": "虽然关键词相似，但研究内容不相关",
-            "selected": false
         }
     ]
 }
@@ -84,10 +79,10 @@ def filter_relevant_results(
 按照评分从高到低排列。
 每条候选资料都必须给出评价。
 """
-            },
-            {
-                "role": "user",
-                "content": f"""
+                },
+                {
+                    "role": "user",
+                    "content": f"""
 研究问题：
 {query}
 
@@ -97,48 +92,102 @@ def filter_relevant_results(
 候选网页资料：
 {json.dumps(candidates, ensure_ascii=False, indent=2)}
 """
-            }
-        ],
-        response_format={"type": "json_object"}
-    )
+                }
+            ],
+            response_format={"type": "json_object"}
+        )
+    
+    except APIError as e:
+        print(f"DeepSeek 相关性筛选调用失败：{e}")
+        print("本次暂时使用原始搜索结果")
+        return results[:max_keep]
 
-    data = json.loads(response.choices[0].message.content)
+    
+    try:
+        content = response.choices[0].message.content
+
+        if not content:
+            print("相关性筛选返回为空，保留原始搜索结果")
+            return results[:max_keep]
+
+        data = json.loads(content)
+        if not isinstance(data, dict):
+            print("相关性筛选返回的数据不是 JSON 对象，使用原始搜索结果")
+            return results[:max_keep]
+
+    except (json.JSONDecodeError, AttributeError, TypeError, IndexError) as e:
+        print(f"相关性筛选结果解析失败：{e}")
+        return results[:max_keep]
 
     evaluations = data.get("evaluations", [])
 
-    filtered_results = []
-    
-    print("\n========== 相关性筛选结果 ==========")
-    
-    # 按评分从高到低排序
-    evaluations.sort(
-        key=lambda item: item.get("score", 0),
-        reverse=True
-    )
-    
+    if not isinstance(evaluations, list):
+        print("相关性筛选数据格式错误，保留原始搜索结果")
+        return results[:max_keep]
+
+    valid_evaluations = []
+
     for item in evaluations:
+        if not isinstance(item, dict):
+            continue
+
         index = item.get("index")
         score = item.get("score", 0)
+
+        if isinstance(index, bool) or not isinstance(index, int):
+            continue
+
+        if not 0 <= index < len(results):
+            continue
+
+        try:
+            score = int(score)
+        except (TypeError, ValueError):
+            continue
+
+        if not 0 <= score <= 100:
+            continue
+
+        valid_evaluations.append((score, index, item))
+
+    # 按评分从高到低排序
+    valid_evaluations.sort(
+        key=lambda x: x[0],
+        reverse=True
+    )
+
+    filtered_results = []
+    seen_indices = set()
+
+    print("\n========== 相关性筛选结果 ==========")
+
+    for score, index, item in valid_evaluations:
+        selected = item.get("selected") is True
         reason = item.get("reason", "")
-        selected = item.get("selected", False)
-    
+
         print(f"\n候选资料编号：{index}")
         print(f"相关性评分：{score}")
         print(f"筛选理由：{reason}")
         print(f"是否保留：{'是' if selected else '否'}")
-    
-        if (
-            selected
-            and isinstance(index, int)
-            and 0 <= index < len(results)
-            and results[index] not in filtered_results
-        ):
-            filtered_results.append(results[index])
-    
+
+        if score >= 70 and selected and index not in seen_indices:
+            result = dict(results[index])
+            result["relevance_score"] = score
+            result["relevance_reason"] = str(reason)
+
+            filtered_results.append(result)
+            seen_indices.add(index)
+
         if len(filtered_results) >= max_keep:
             break
-    
+
+    # 没有符合条件的资料时，返回原始搜索结果，避免后续总结阶段无资料可用
+    if not filtered_results:
+        print("\n没有符合条件的资料，暂时使用原始搜索结果")
+        return results[:max_keep]
+
     return filtered_results
+
     
     
 if __name__ == "__main__":

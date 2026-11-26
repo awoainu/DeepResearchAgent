@@ -10,6 +10,19 @@ def main():
 
     # 调用 LangGraph 工作流
     result = research_graph.invoke(initial_state)
+    
+    # 检查不同研究问题之间是否存在重复 URL
+    all_urls = []
+    
+    for group in result["search_results"]:
+        for item in group["results"]:
+            all_urls.append(item.get("url", "").strip().rstrip("/"))
+    
+    print("\n========== 搜索去重检查 ==========")
+    print("搜索结果总数：", len(all_urls))
+    print("不同 URL 数量：", len(set(all_urls)))
+    print("重复 URL 数量：", len(all_urls) - len(set(all_urls)))
+    
     # 获取最终研究报告
     final_report = result["final_report"]
     
